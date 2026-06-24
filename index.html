@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+
+<!-- HEADER -->
+<head>
+    <meta charset="utf-8">
+    <meta name="description" content="MPQC Longitudinal Dashboard">
+    <meta name="author" content="Rob Campbell">
+
+    <link rel="stylesheet" href="mpqc_style.css" />
+
+    <!-- Plotly handles all the plotting -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+    <style>
+        /* Each chart gets its own full-width row with generous height */
+        .chart-row {
+            width: 95%;
+            height: 380px;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+
+
+
+<!-- MAIN BODY OF PAGE -->
+<body>
+
+    <h2>MPQC Longitudinal Dashboard (minimal)</h2>
+    <p><a href="fancy.html">View fancy version &rarr;</a></p>
+
+    <!-- One div per CSV file; each becomes its own Plotly chart -->
+    <div id="chart-power"   class="chart-row"></div>
+    <div id="chart-photons" class="chart-row"></div>
+    <div id="chart-noise"   class="chart-row"></div>
+    <div id="chart-light"   class="chart-row"></div>
+
+
+    <!-- JS helper functions are in js/functions.js -->
+    <script src="js/functions.js"></script>
+    <script type="text/javascript">
+
+      // Each entry describes one CSV file and maps to one chart div above.
+      // names[] and colors[] correspond to the data columns after the Date column.
+      const panels = [
+        {
+          filename: 'mpqc_longitudinal_data/power_dashboard.csv',
+          divId:  'chart-power',
+          title:  'Laser Power',
+          yLabel: 'mW / %',
+          names:  ['Max Power (mW)', 'Percent at 100 mW'],
+          colors: ['rgb(31, 119, 180)', 'rgb(255, 127, 14)'],
+        },
+        {
+          filename: 'mpqc_longitudinal_data/photons_perpixel_dashboard.csv',
+          divId:  'chart-photons',
+          title:  'Photons per Pixel',
+          yLabel: 'Photons / px',
+          names:  ['3–3 mW range', '40–55 mW range'],
+          colors: ['rgb(44, 160, 44)', 'rgb(214, 39, 40)'],
+        },
+        {
+          filename: 'mpqc_longitudinal_data/electrical_noise_dashboard.csv',
+          divId:  'chart-noise',
+          title:  'Electrical Noise',
+          yLabel: 'Noise (a.u.)',
+          names:  ['PMT 1', 'PMT 2'],
+          colors: ['rgb(148, 103, 189)', 'rgb(140, 86, 75)'],
+        },
+        {
+          filename: 'mpqc_longitudinal_data/standard_light_dashboard.csv',
+          divId:  'chart-light',
+          title:  'Standard Light Source',
+          yLabel: 'Value',
+          names:  ['Var1', 'Var2_1', 'Var2_2', 'Var2_3', 'Var2_4'],
+          colors: ['rgb(227, 119, 194)', 'rgb(127, 127, 127)', 'rgb(188, 189, 34)', 'rgb(23, 190, 207)', 'rgb(31, 119, 100)'],
+        },
+      ];
+
+
+      // Shared axis style reused across all charts
+      const axisStyle = {
+        type: 'category',   // treat date strings as categorical labels
+        tickangle: -35,
+        ticks: 'outside',
+        showline: true,
+        mirror: true,
+      };
+
+
+      // Load and render each chart independently
+      panels.forEach(panel => {
+        buildTracesFromFile(panel)
+          .then(traces => {
+            const layout = {
+              title: panel.title,
+              xaxis: { ...axisStyle },
+              yaxis: { title: { text: panel.yLabel }, ticks: 'outside', showline: true, mirror: true },
+              showlegend: true,
+              margin: { t: 40, b: 100, l: 60, r: 20 },
+            };
+            Plotly.newPlot(panel.divId, traces, layout, { responsive: true });
+          })
+          .catch(error => console.error('Error loading ' + panel.filename, error));
+      });
+
+    </script>
+
+</body>
+
+</html>

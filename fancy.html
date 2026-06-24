@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="description" content="MPQC Longitudinal Dashboard — Fancy">
+    <meta name="author" content="Rob Campbell">
+
+    <link rel="stylesheet" href="mpqc_style.css" />
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+    <style>
+        body {
+            background: #f0f2f5;
+        }
+
+        header {
+            background: #1a3a5c;
+            color: white;
+            padding: 18px 30px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.4em;
+            letter-spacing: 0.04em;
+        }
+
+        header a {
+            color: #a8d0f5;
+            font-size: 0.85em;
+        }
+
+        .controls {
+            margin-bottom: 16px;
+        }
+
+        .controls button {
+            background: #1a3a5c;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 7px 16px;
+            margin-right: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .controls button:hover {
+            background: #2a5a8c;
+        }
+
+        /* Panels stack as full-width rows — scroll to see all */
+        .grid {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            padding: 12px;
+            /* A4 landscape: 297 × 210 mm, never wider than 1250px */
+            aspect-ratio: 297 / 210;
+            max-width: 1250px;
+        }
+
+        .panel {
+            width: 100%;
+            height: 100%;
+        }
+
+        footer {
+            margin-top: 24px;
+            font-size: 0.8em;
+            color: #888;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>MPQC Longitudinal Dashboard</h1>
+        <a href="index.html">&larr; Minimal version</a>
+    </header>
+
+    <div class="controls">
+        <button onclick="setAllVisible(true)">Show All</button>
+        <button onclick="setAllVisible(false)">Hide All</button>
+    </div>
+
+    <!-- Each card holds one metric group -->
+    <div class="grid">
+
+        <div class="card">
+            <div id="panel-power" class="panel"></div>
+        </div>
+
+        <div class="card">
+            <div id="panel-photons" class="panel"></div>
+        </div>
+
+        <div class="card">
+            <div id="panel-noise" class="panel"></div>
+        </div>
+
+        <div class="card">
+            <div id="panel-light" class="panel"></div>
+        </div>
+
+    </div>
+
+    <footer>MPQC Dashboard &mdash; data from <code>mpqc_longitudinal_data/</code></footer>
+
+
+    <script src="js/fancy_version.js"></script>
+    <script type="text/javascript">
+
+      // Each entry maps to one panel card above.
+      const panels = [
+        {
+          filename: 'mpqc_longitudinal_data/power_dashboard.csv',
+          divId:   'panel-power',
+          title:   'Laser Power',
+          yLabel:  'mW / %',
+          names:   ['Max Power (mW)', 'Percent at 100 mW'],
+          colors:  ['rgb(31, 119, 180)', 'rgb(255, 127, 14)'],
+        },
+        {
+          filename: 'mpqc_longitudinal_data/photons_perpixel_dashboard.csv',
+          divId:   'panel-photons',
+          title:   'Photons per Pixel',
+          yLabel:  'Photons / px',
+          names:   ['3–3 mW range', '40–55 mW range'],
+          colors:  ['rgb(44, 160, 44)', 'rgb(214, 39, 40)'],
+        },
+        {
+          filename: 'mpqc_longitudinal_data/electrical_noise_dashboard.csv',
+          divId:   'panel-noise',
+          title:   'Electrical Noise',
+          yLabel:  'Noise (a.u.)',
+          names:   ['PMT 1', 'PMT 2'],
+          colors:  ['rgb(148, 103, 189)', 'rgb(140, 86, 75)'],
+        },
+        {
+          filename: 'mpqc_longitudinal_data/standard_light_dashboard.csv',
+          divId:   'panel-light',
+          title:   'Standard Light Source',
+          yLabel:  'Value',
+          names:   ['Var1', 'Var2_1', 'Var2_2', 'Var2_3', 'Var2_4'],
+          colors:  ['rgb(227, 119, 194)', 'rgb(127, 127, 127)', 'rgb(188, 189, 34)', 'rgb(23, 190, 207)', 'rgb(31, 119, 100)'],
+        },
+      ];
+
+
+      // Load and render each panel independently
+      panels.forEach(panel => {
+        buildTracesFromFile(panel)
+          .then(traces => renderPanel(panel.divId, traces, panel.title, panel.yLabel))
+          .catch(err => console.error(`Error loading ${panel.filename}:`, err));
+      });
+
+    </script>
+
+</body>
+
+</html>
