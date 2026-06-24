@@ -21,6 +21,8 @@ pip install simple-http-server
 * Access the HTML file through the local web server: Open your web browser and visit [http://localhost:8000](http://localhost:8000) 
 
 
+![](Screenshot_2026-06-24.png)
+
 ## Helpful things
 
 ### To host on GH pages
