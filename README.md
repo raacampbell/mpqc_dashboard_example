@@ -23,6 +23,12 @@ pip install simple-http-server
 
 ![](Screenshot_2026-06-24.png)
 
+## JSON Version
+The default version loads the .csv files in the data folder. 
+The JSON version (`json_with_upload.html`, linked to via the top of the basic webpage) loads a version that accepts the `.json` file from the data folder. This file contains all information in the csv files plus the information from the `.yml` and it has a load button. 
+So you can make a copy of the `.json`, edit it, then load it and the contents of the webpage will update. 
+
+
 ## Helpful things
 
 ### To host on GH pages
