@@ -162,13 +162,7 @@
 
       fetch('mpqc_longitudinal_data/mpqc_dashboard.json')
         .then(r => r.json())
-        .then(json => {
-          panels.forEach(panel => {
-            const metric = json.metrics[panel.metricKey];
-            const traces = buildTracesFromMetric(metric, panel);
-            renderPanel(panel.divId, traces, panel.title, panel.yLabel);
-          });
-        })
+        .then(json => loadAndRender(json, panels))
         .catch(err => console.error('Failed to load dashboard JSON:', err));
 
     </script>

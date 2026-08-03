@@ -6,6 +6,23 @@ function formatISODate(isoStr) {
 }
 
 
+// A metric is plottable only if it carries both series names and at least one row.
+function hasMetricData(metric) {
+    return Boolean(metric)
+        && Array.isArray(metric.variable_names) && metric.variable_names.length > 1
+        && Array.isArray(metric.data) && metric.data.length > 0;
+}
+
+
+// Show or hide the card wrapping a panel, so that a skipped metric leaves no gap.
+function setPanelVisible(divId, visible) {
+    const div = document.getElementById(divId);
+    if (!div) return;
+    const container = div.closest('.card') || div;
+    container.style.display = visible ? '' : 'none';
+}
+
+
 function buildTracesFromMetric(metric, panel) {
     const dates = metric.data.map(row => formatISODate(row[0]));
     const numSeries = metric.variable_names.length - 1;
@@ -13,7 +30,8 @@ function buildTracesFromMetric(metric, panel) {
         x: dates,
         y: metric.data.map(row => row[i + 1]),
         mode: 'lines+markers',
-        name: panel.names[i],
+        // Fall back to the name in the file when the panel does not label this series.
+        name: panel.names[i] || metric.variable_names[i + 1],
         line: { color: panel.colors[i], width: 2 },
         marker: { color: panel.colors[i], size: 7, symbol: 'circle' },
         hovertemplate: `<b>${panel.names[i]}</b><br>%{x}<br>%{y:.3f}<extra></extra>`,
@@ -61,12 +79,37 @@ function setAllVisible(visible) {
 }
 
 
+// Render every panel whose metric is present in the file. Metrics are optional: a
+// recording session may contain no data at all for a given test, in which case the key
+// is absent and that panel is hidden rather than plotted.
 function loadAndRender(json, panels) {
+    const metrics = (json && json.metrics) || {};
+    const skipped = [];
+
     panels.forEach(panel => {
-        const metric = json.metrics[panel.metricKey];
+        const metric = metrics[panel.metricKey];
+
+        if (!hasMetricData(metric)) {
+            skipped.push(panel.metricKey);
+            // Clear any plot left over from a previously loaded file
+            if (document.getElementById(panel.divId)) {
+                Plotly.purge(panel.divId);
+            }
+            setPanelVisible(panel.divId, false);
+            return;
+        }
+
+        setPanelVisible(panel.divId, true);
         const traces = buildTracesFromMetric(metric, panel);
         renderPanel(panel.divId, traces, panel.title, panel.yLabel);
     });
+
+    if (skipped.length) {
+        console.info('No data in file for: ' + skipped.join(', ') + '. Panels hidden.');
+    }
+    if (skipped.length === panels.length) {
+        console.warn('None of the known metrics were found in this file.');
+    }
 }
 
 
@@ -75,12 +118,19 @@ function handleUpload(event, panels) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = e => {
+        let json;
         try {
-            const json = JSON.parse(e.target.result);
+            json = JSON.parse(e.target.result);
+        } catch (err) {
+            alert('Could not parse JSON: ' + err.message);
+            return;
+        }
+
+        try {
             loadAndRender(json, panels);
             document.getElementById('loaded-filename').textContent = file.name;
         } catch (err) {
-            alert('Could not parse JSON: ' + err.message);
+            alert('Could not display this file: ' + err.message);
         }
     };
     reader.readAsText(file);
