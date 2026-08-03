@@ -2,110 +2,192 @@
 
 <html lang="en">
 
-
-<!-- HEADER -->
 <head>
     <meta charset="utf-8">
     <meta name="description" content="MPQC Longitudinal Dashboard">
     <meta name="author" content="Rob Campbell">
 
     <link rel="stylesheet" href="mpqc_style.css" />
-
-    <!-- Plotly handles all the plotting -->
     <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
 
     <style>
-        /* Each chart gets its own full-width row with generous height */
-        .chart-row {
-            width: 95%;
-            height: 380px;
-            margin-bottom: 30px;
+        body {
+            background: #f0f2f5;
+        }
+
+        header {
+            background: #1a3a5c;
+            color: white;
+            padding: 18px 30px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.4em;
+            letter-spacing: 0.04em;
+        }
+
+        header a {
+            color: #a8d0f5;
+            font-size: 0.85em;
+        }
+
+        .controls {
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .controls button {
+            background: #1a3a5c;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 7px 16px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .controls button:hover {
+            background: #2a5a8c;
+        }
+
+        .controls .divider {
+            width: 1px;
+            height: 28px;
+            background: #ccc;
+            margin: 0 4px;
+        }
+
+        #loaded-filename {
+            font-size: 0.85em;
+            color: #555;
+            font-style: italic;
+        }
+
+        .grid {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            padding: 12px;
+            aspect-ratio: 297 / 210;
+            max-width: 1250px;
+        }
+
+        .panel {
+            width: 100%;
+            height: 100%;
+        }
+
+        footer {
+            margin-top: 24px;
+            font-size: 0.8em;
+            color: #888;
+            text-align: center;
         }
     </style>
 </head>
 
-
-
-<!-- MAIN BODY OF PAGE -->
 <body>
 
-    <h2>MPQC Longitudinal Dashboard (minimal)</h2>
-    <p><a href="fancy.html">View fancy version &rarr;</a>, <a href="json_with_upload.html">JSON parser version with load button &rarr;</a></p>
+    <header>
+        <h1>MPQC Longitudinal Dashboard</h1>
+    </header>
 
-    <!-- One div per CSV file; each becomes its own Plotly chart -->
-    <div id="chart-power"   class="chart-row"></div>
-    <div id="chart-photons" class="chart-row"></div>
-    <div id="chart-noise"   class="chart-row"></div>
-    <div id="chart-light"   class="chart-row"></div>
+    <div class="controls">
+        <button onclick="setAllVisible(true)">Show All</button>
+        <button onclick="setAllVisible(false)">Hide All</button>
+        <div class="divider"></div>
+        <button onclick="document.getElementById('file-input').click()">Load JSON&hellip;</button>
+        <input id="file-input" type="file" accept=".json" style="display:none"
+               onchange="handleUpload(event, panels)">
+        <span id="loaded-filename">mpqc_dashboard.json</span>
+    </div>
+
+    <div class="grid">
+
+        <div class="card">
+            <div id="panel-power" class="panel"></div>
+        </div>
+
+        <div class="card">
+            <div id="panel-photons" class="panel"></div>
+        </div>
+
+        <div class="card">
+            <div id="panel-noise" class="panel"></div>
+        </div>
+
+        <div class="card">
+            <div id="panel-light" class="panel"></div>
+        </div>
+
+    </div>
+
+    <footer>MPQC Dashboard &mdash; data from <code>mpqc_longitudinal_data/mpqc_dashboard.json</code></footer>
 
 
-    <!-- JS helper functions are in js/functions.js -->
-    <script src="js/functions.js"></script>
+    <script src="js/json_basic.js"></script>
     <script type="text/javascript">
 
-      // Each entry describes one CSV file and maps to one chart div above.
-      // names[] and colors[] correspond to the data columns after the Date column.
       const panels = [
         {
-          filename: 'mpqc_longitudinal_data/power_dashboard.csv',
-          divId:  'chart-power',
-          title:  'Laser Power',
-          yLabel: 'mW / %',
-          names:  ['Max Power (mW)', 'Percent at 100 mW'],
-          colors: ['rgb(31, 119, 180)', 'rgb(255, 127, 14)'],
+          metricKey: 'laserPower',
+          divId:     'panel-power',
+          title:     'Laser Power',
+          yLabel:    'mW / %',
+          // Keyed by the series name in the file. Only laserPower has a fixed schema,
+          // so it is the only panel that can safely rename its series here.
+          names:     {maxPower_mW: 'Max Power (mW)', percentAt100mW: 'Percent at 100 mW'},
+          colors:    ['rgb(31, 119, 180)', 'rgb(255, 127, 14)'],
         },
         {
-          filename: 'mpqc_longitudinal_data/photons_perpixel_dashboard.csv',
-          divId:  'chart-photons',
-          title:  'Photons per Pixel',
-          yLabel: 'Photons / px',
-          names:  ['3–3 mW range', '40–55 mW range'],
-          colors: ['rgb(44, 160, 44)', 'rgb(214, 39, 40)'],
+          metricKey: 'photonsPerPixel',
+          divId:     'panel-photons',
+          title:     'Photons per Pixel',
+          yLabel:    'Photons / px',
+          // Series are named for the power ranges actually imaged, so they come from
+          // the file. There may be any number of them.
+          colors:    ['rgb(44, 160, 44)', 'rgb(214, 39, 40)'],
         },
         {
-          filename: 'mpqc_longitudinal_data/electrical_noise_dashboard.csv',
-          divId:  'chart-noise',
-          title:  'Electrical Noise',
-          yLabel: 'Noise (a.u.)',
-          names:  ['PMT 1', 'PMT 2'],
-          colors: ['rgb(148, 103, 189)', 'rgb(140, 86, 75)'],
+          metricKey: 'electricalNoise',
+          divId:     'panel-noise',
+          title:     'Electrical Noise',
+          yLabel:    'Noise (a.u.)',
+          // Series are named for the PMTs this system reads out, so they come from the
+          // file. A microscope may save any subset of its four channels.
+          colors:    ['rgb(148, 103, 189)', 'rgb(140, 86, 75)', 'rgb(188, 189, 34)', 'rgb(23, 190, 207)'],
         },
         {
-          filename: 'mpqc_longitudinal_data/standard_light_dashboard.csv',
-          divId:  'chart-light',
-          title:  'Standard Light Source',
-          yLabel: 'Value',
-          names:  ['Var1', 'Var2_1', 'Var2_2', 'Var2_3', 'Var2_4'],
-          colors: ['rgb(227, 119, 194)', 'rgb(127, 127, 127)', 'rgb(188, 189, 34)', 'rgb(23, 190, 207)', 'rgb(31, 119, 100)'],
+          metricKey: 'standardLight',
+          divId:     'panel-light',
+          title:     'Standard Light Source',
+          yLabel:    'Value',
+          // As for electrical noise, the channels come from the file
+          colors:    ['rgb(227, 119, 194)', 'rgb(127, 127, 127)', 'rgb(188, 189, 34)', 'rgb(23, 190, 207)'],
         },
       ];
 
 
-      // Shared axis style reused across all charts
-      const axisStyle = {
-        type: 'category',   // treat date strings as categorical labels
-        tickangle: -35,
-        ticks: 'outside',
-        showline: true,
-        mirror: true,
-      };
-
-
-      // Load and render each chart independently
-      panels.forEach(panel => {
-        buildTracesFromFile(panel)
-          .then(traces => {
-            const layout = {
-              title: panel.title,
-              xaxis: { ...axisStyle },
-              yaxis: { title: { text: panel.yLabel }, ticks: 'outside', showline: true, mirror: true },
-              showlegend: true,
-              margin: { t: 40, b: 100, l: 60, r: 20 },
-            };
-            Plotly.newPlot(panel.divId, traces, layout, { responsive: true });
-          })
-          .catch(error => console.error('Error loading ' + panel.filename, error));
-      });
+      fetch('mpqc_longitudinal_data/mpqc_dashboard.json')
+        .then(r => r.json())
+        .then(json => loadAndRender(json, panels))
+        .catch(err => console.error('Failed to load dashboard JSON:', err));
 
     </script>
 

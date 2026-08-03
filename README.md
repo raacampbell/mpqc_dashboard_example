@@ -1,7 +1,5 @@
-# Minimal example HTML dashboard
-This will generate a webpage with interactive plots of longitudinal data
-
-
+# MPQC longitudinal dashboard
+An HTML dashboard with interactive Plotly charts of longitudinal MPQC data, loaded from a JSON file.
 
 ## Running locally will require a web server
 To test this, you will need to set up a local webserver, otherwise the javascript will not run due to security restrictions imposed by the browser.
@@ -23,11 +21,10 @@ pip install simple-http-server
 
 ![](Screenshot_2026-06-24.png)
 
-## JSON Version
-The default version loads the .csv files in the data folder. 
-The JSON version (`json_with_upload.html`, linked to via the top of the basic webpage) loads a version that accepts the `.json` file from the data folder. This file contains all information in the csv files plus the information from the `.yml` and it has a load button. 
-So you can make a copy of the `.json`, edit it, then load it and the contents of the webpage will update. 
-
+## Data
+The page loads `mpqc_longitudinal_data/mpqc_dashboard.json` by default. Use the "Load JSON…" button
+to load a different file without needing a server restart — make a copy of the JSON, edit it, then
+load it and the contents of the webpage will update.
 
 ## Helpful things
 
