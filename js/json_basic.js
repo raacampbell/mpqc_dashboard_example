@@ -23,20 +23,32 @@ function setPanelVisible(divId, visible) {
 }
 
 
+// The file names its own series. Which PMTs a microscope reads out, and which power
+// ranges lens paper was imaged at, are properties of the acquisition and vary between
+// systems and between sessions, so they cannot be hardcoded here. A panel may supply
+// "names" to prettify series whose names are fixed by the schema (laserPower), keyed by
+// the name in the file rather than by position so that it cannot misalign.
+function seriesLabel(panel, variableName) {
+    return (panel.names && panel.names[variableName]) || variableName;
+}
+
+
 function buildTracesFromMetric(metric, panel) {
     const dates = metric.data.map(row => formatISODate(row[0]));
     const numSeries = metric.variable_names.length - 1;
-    return Array.from({ length: numSeries }, (_, i) => ({
-        x: dates,
-        y: metric.data.map(row => row[i + 1]),
-        mode: 'lines+markers',
-        // Fall back to the name in the file when the panel does not label this series.
-        name: panel.names[i] || metric.variable_names[i + 1],
-        line: { color: panel.colors[i], width: 2 },
-        marker: { color: panel.colors[i], size: 7, symbol: 'circle' },
-        hovertemplate: `<b>${panel.names[i]}</b><br>%{x}<br>%{y:.3f}<extra></extra>`,
-        connectgaps: false,
-    }));
+    return Array.from({ length: numSeries }, (_, i) => {
+        const name = seriesLabel(panel, metric.variable_names[i + 1]);
+        return {
+            x: dates,
+            y: metric.data.map(row => row[i + 1]),
+            mode: 'lines+markers',
+            name: name,
+            line: { color: panel.colors[i], width: 2 },
+            marker: { color: panel.colors[i], size: 7, symbol: 'circle' },
+            hovertemplate: `<b>${name}</b><br>%{x}<br>%{y:.3f}<extra></extra>`,
+            connectgaps: false,
+        };
+    });
 }
 
 

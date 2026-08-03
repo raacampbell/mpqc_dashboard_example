@@ -151,7 +151,9 @@
           divId:     'panel-power',
           title:     'Laser Power',
           yLabel:    'mW / %',
-          names:     ['Max Power (mW)', 'Percent at 100 mW'],
+          // Keyed by the series name in the file. Only laserPower has a fixed schema,
+          // so it is the only panel that can safely rename its series here.
+          names:     {maxPower_mW: 'Max Power (mW)', percentAt100mW: 'Percent at 100 mW'},
           colors:    ['rgb(31, 119, 180)', 'rgb(255, 127, 14)'],
         },
         {
@@ -159,7 +161,8 @@
           divId:     'panel-photons',
           title:     'Photons per Pixel',
           yLabel:    'Photons / px',
-          names:     ['3–3 mW range', '40–55 mW range'],
+          // Series are named for the power ranges actually imaged, so they come from
+          // the file. There may be any number of them.
           colors:    ['rgb(44, 160, 44)', 'rgb(214, 39, 40)'],
         },
         {
@@ -167,15 +170,16 @@
           divId:     'panel-noise',
           title:     'Electrical Noise',
           yLabel:    'Noise (a.u.)',
-          names:     ['PMT 1', 'PMT 2'],
-          colors:    ['rgb(148, 103, 189)', 'rgb(140, 86, 75)'],
+          // Series are named for the PMTs this system reads out, so they come from the
+          // file. A microscope may save any subset of its four channels.
+          colors:    ['rgb(148, 103, 189)', 'rgb(140, 86, 75)', 'rgb(188, 189, 34)', 'rgb(23, 190, 207)'],
         },
         {
           metricKey: 'standardLight',
           divId:     'panel-light',
           title:     'Standard Light Source',
           yLabel:    'Value',
-          names:     ['Var2_1', 'Var2_2', 'Var2_3', 'Var2_4'],
+          // As for electrical noise, the channels come from the file
           colors:    ['rgb(227, 119, 194)', 'rgb(127, 127, 127)', 'rgb(188, 189, 34)', 'rgb(23, 190, 207)'],
         },
       ];
